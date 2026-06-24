@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoomBox — Control</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.rlist{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+@media(min-width:600px){.rlist{grid-template-columns:repeat(4,1fr);}}
+.section-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;}
+/* Servo arc */
+.sv-arc-wrap{position:relative;width:160px;height:80px;margin:0 auto;}
+.sv-arc-wrap svg{width:100%;height:100%;}
+/* Rotation counter display */
+.sv-turns{font-size:11px;color:var(--muted);text-align:center;margin-top:4px;}
+/* Collapsible effects */
+.eff-collapsed{max-height:120px;overflow:hidden;position:relative;transition:max-height .35s ease;}
+.eff-collapsed::after{content:'';position:absolute;bottom:0;left:0;right:0;height:40px;
+  background:linear-gradient(transparent,var(--bg2));pointer-events:none;}
+.eff-expanded{max-height:600px;}
+.show-more-btn{width:100%;margin-top:8px;padding:7px;border-radius:8px;
+  border:1px dashed rgba(139,92,246,.3);background:transparent;
+  color:var(--p1);font-size:12px;font-weight:600;cursor:pointer;
+  font-family:inherit;transition:.15s;}
+.show-more-btn:hover{background:rgba(139,92,246,.08);}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div class="page-title">Room<span class="grad-text">Box</span></div>
+    <div class="row gap8">
+      <span id="wsLed" style="font-size:11px;color:var(--danger)">●</span>
+      <button class="lang-btn" id="langBtn" onclick="toggleLang()">EN</button>
+    </div>
+  </div>
+
+  <!-- Relays -->
+  <div class="section-title" id="relayLabel">Relays</div>
+  <div class="rlist" id="rList"></div>
+
+  <!-- Light Effects (renamed from Neon) -->
+  <div class="card mb14">
+    <div class="card-label" id="effLabel">Light Effects</div>
+    <div class="eff-collapsed" id="effWrap">
+    <div class="eff-grid" id="effGrid"></div>
+  </div>
+  <button class="show-more-btn" id="effToggleBtn" onclick="toggleEffects()">
+    <span id="effToggleTxt">▾ Show all effects</span>
+  </button>
+    <div class="row gap8" style="margin-top:12px">
+      <span class="fs11 c-muted fw6" data-t="speed"></span>
+      <input type="range" min="1" max="10" value="5" id="spdSlider"
+        oninput="document.getElementById('spdVal').textContent=this.value"
+        onchange="sendEffect()"
+        style="flex:1;accent-color:var(--p1)">
+      <span id="spdVal" class="fs12 c-muted" style="width:14px;text-align:center">5</span>
+    </div>
+    <div class="fs11 c-muted" style="margin-top:7px" id="effNote"></div>
+  </div>
+
+  <!-- Servo -->
+  <div class="card">
+    <div class="card-label" data-t="servo"></div>
+    <div class="sv-wrap">
+      <!-- Visual arc -->
+      <div>
+        <div class="sv-arc-wrap">
+          <svg viewBox="0 0 160 80">
+            <path d="M10,75 A70,70 0 0,1 150,75" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="12" stroke-linecap="round"/>
+            <path d="M10,75 A70,70 0 0,1 150,75" fill="none" stroke="url(#svGrad)" stroke-width="12"
+              stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="220" id="arcFill"/>
+            <defs>
+              <linearGradient id="svGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#8B5CF6"/>
+                <stop offset="100%" stop-color="#F97316"/>
+              </linearGradient>
+            </defs>
+            <line id="needle" x1="80" y1="75" x2="80" y2="12"
+              stroke="white" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+            <circle cx="80" cy="75" r="5" fill="white" opacity=".7"/>
+          </svg>
+        </div>
+        <div class="sv-deg" id="svDeg">90°</div>
+        <div class="sv-us"  id="svUs">1500 µs</div>
+      </div>
+
+      <!-- Hold buttons -->
+      <div class="sv-btns">
+        <button class="sv-btn" onclick="stepOnce(-100)">«</button>
+        <button class="sv-btn" id="btnL" data-dir="-1">◀</button>
+        <div class="sv-step-info">
+          <label id="stepLbl">Step µs</label>
+          <input type="range" min="5" max="100" value="20" step="5" id="stepSz"
+            style="width:90px;accent-color:var(--p1)"
+            oninput="document.getElementById('stepSzV').textContent=this.value+'µs'">
+          <span id="stepSzV">20µs</span>
+        </div>
+        <button class="sv-btn" id="btnR" data-dir="1">▶</button>
+        <button class="sv-btn" onclick="stepOnce(100)">»</button>
+      </div>
+
+      <!-- Presets -->
+      <div class="sv-presets">
+        <button class="sv-pre" onclick="setPreset(500)">0°</button>
+        <button class="sv-pre" onclick="setPreset(875)">45°</button>
+        <button class="sv-pre" onclick="setPreset(1500)">90°</button>
+        <button class="sv-pre" onclick="setPreset(2125)">135°</button>
+        <button class="sv-pre" onclick="setPreset(2500)">180°</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="bnav">
+  <a href="index.html"      class="ni"><span class="ic">⌂</span><span data-t="dashboard"></span></a>
+  <a href="control.html"    class="ni active"><span class="ic">◈</span><span data-t="control"></span></a>
+  <a href="automation.html" class="ni"><span class="ic">⚡</span><span data-t="automation"></span></a>
+  <a href="sensors.html"    class="ni"><span class="ic">◎</span><span data-t="sensors"></span></a>
+  <a href="settings.html"   class="ni"><span class="ic">✦</span><span data-t="settings"></span></a>
+</nav>
+<script src="app.js"></script>
+<script>
+const DEVS=[
+  {id:'r1',en:'Relay 1',fa:'رله ۱',c:'var(--p1)'},
+  {id:'r2',en:'Relay 2',fa:'رله ۲',c:'var(--p3)'},
+  {id:'r3',en:'Relay 3',fa:'رله ۳',c:'var(--c3)'},
+  {id:'r4',en:'Relay 4',fa:'رله ۴',c:'var(--c4)'},
+];
+
+// 18 effects
+const EFFS=[
+  {id:0,  icon:'💡', fa:'ثابت',       en:'Solid'},
+  {id:1,  icon:'🌊', fa:'موج',        en:'Wave'},
+  {id:2,  icon:'✨', fa:'چشمک',       en:'Blink'},
+  {id:3,  icon:'🌫', fa:'نفس',        en:'Breathe'},
+  {id:4,  icon:'⚡', fa:'برق',        en:'Lightning'},
+  {id:5,  icon:'🎵', fa:'پالس',       en:'Pulse'},
+  {id:6,  icon:'🎲', fa:'رندوم',      en:'Random'},
+  {id:7,  icon:'🏃', fa:'چرخش',       en:'Chase'},
+  {id:8,  icon:'💥', fa:'انفجار',     en:'Burst'},
+  {id:9,  icon:'🌈', fa:'رنگین‌کمان',  en:'Cascade'},
+  {id:10, icon:'🔥', fa:'آتش',        en:'Fire'},
+  {id:11, icon:'❄️', fa:'برف',        en:'Freeze'},
+  {id:12, icon:'💓', fa:'ضربان',      en:'Heartbeat'},
+  {id:13, icon:'🌀', fa:'گردباد',     en:'Strobe'},
+  {id:14, icon:'🎯', fa:'هدف',        en:'Ping'},
+  {id:15, icon:'🌙', fa:'غروب',       en:'Fade'},
+  {id:16, icon:'🎪', fa:'سیرک',       en:'Circus'},
+  {id:17, icon:'🔮', fa:'جادو',       en:'Magic'},
+];
+
+let curEff=0, holdInterval=null;
+const timerSec=[0,0,0,0], timerMax=[0,0,0,0];
+let timerTick=null;
+
+// Servo state — virtual position for wrap-around
+let curUs=1500;
+
+function dn(d){return currentLang==='fa'?d.fa:d.en;}
+
+function renderRelays(){
+  document.getElementById('rList').innerHTML=DEVS.map((d,i)=>`
+    <div class="rc" id="rc_${d.id}" style="--rc-grad:linear-gradient(135deg,${d.c},${d.c}88)">
+      <div class="rc-top">
+        <div class="rc-left">
+          <div class="rc-num">${d.en}</div>
+          <div class="rc-name" id="rn_${d.id}">${dn(d)}</div>
+          <div class="rc-st" id="rs_${d.id}">${t('off')}</div>
+        </div>
+        <label class="switch" style="flex-shrink:0">
+          <input type="checkbox" id="sw_${d.id}" onchange="cmdRelay('${d.id}',this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="tblock">
+        <div class="t-top"><div class="t-cd inactive" id="tc_${i}">--:--</div></div>
+        <div class="t-bar"><div class="t-bar-fill" id="tp_${i}" style="width:0"></div></div>
+        <div class="t-presets">
+          <button class="tpre" onclick="doSetTimer('${d.id}',${i},60)">1m</button>
+          <button class="tpre" onclick="doSetTimer('${d.id}',${i},300)">5m</button>
+          <button class="tpre" onclick="doSetTimer('${d.id}',${i},1800)">30m</button>
+        </div>
+        <div class="t-adjs">
+          <button class="tadj neg" onclick="cmdTimerAdj('${d.id}',-600)">−10m</button>
+          <button class="tadj neg" onclick="cmdTimerAdj('${d.id}',-60)">−1m</button>
+          <button class="tadj neg" onclick="cmdTimerAdj('${d.id}',-30)">−30s</button>
+          <button class="tadj pos" onclick="cmdTimerAdj('${d.id}',60)">+1m</button>
+          <button class="tadj pos" onclick="cmdTimerAdj('${d.id}',600)">+10m</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function doSetTimer(id,i,s){timerMax[i]=s;cmdTimer(id,s);}
+function updRelay(id,on){
+  const sw=document.getElementById('sw_'+id),st=document.getElementById('rs_'+id),c=document.getElementById('rc_'+id);
+  if(sw) sw.checked=on;
+  if(st){st.textContent=t(on?'on':'off');st.className='rc-st'+(on?' on':'');}
+  if(c)  c.classList.toggle('on',on);
+}
+function updTimer(i,s){
+  const cd=document.getElementById('tc_'+i),pr=document.getElementById('tp_'+i);
+  if(cd){cd.textContent=s>0?fmtTimer(s):'--:--';cd.className='t-cd'+(s>0?' active':' inactive');}
+  if(pr) pr.style.width=s>0?Math.min(100,(s/(timerMax[i]||s))*100)+'%':'0';
+}
+function startTick(){clearInterval(timerTick);timerTick=setInterval(()=>timerSec.forEach((s,i)=>{if(s>0){timerSec[i]--;updTimer(i,timerSec[i]);}}),1000);}
+
+// Effects
+function renderEffects(){
+  const fa=currentLang==='fa';
+  document.getElementById('effLabel').textContent=fa?'جلوه‌های نوری':'Light Effects';
+  document.getElementById('effNote').textContent=fa?'⚠ فقط روی رله‌های روشن اعمال می‌شود':'⚠ Applied to ON relays only';
+  document.getElementById('effGrid').innerHTML=EFFS.map(e=>`
+    <button class="eff-btn ${curEff===e.id?'act':''}" onclick="selectEff(${e.id})">
+      <span class="eff-icon">${e.icon}</span>
+      <span>${fa?e.fa:e.en}</span>
+    </button>`).join('');
+}
+function selectEff(id){curEff=id;renderEffects();sendEffect();}
+function sendEffect(){
+  const s=parseInt(document.getElementById('spdSlider').value)||5;
+  cmdEffect(curEff,s);
+}
+
+// Servo — wrap-around wrap logic
+function updServo(us){
+  // Clamp to physical range for actual servo command
+  const physUs=Math.max(500,Math.min(2500,us));
+  curUs=physUs;
+  const deg=Math.round((physUs-500)/2000*180);
+  document.getElementById('svDeg').textContent=deg+'°';
+  document.getElementById('svUs').textContent=physUs+' µs';
+  // Arc: 220 = half circumference
+  const offset=220-(deg/180)*220;
+  document.getElementById('arcFill').setAttribute('stroke-dashoffset',offset.toFixed(1));
+  // Needle
+  const rad=(deg/180*Math.PI)-Math.PI/2;
+  const nx=80+Math.cos(rad)*62,ny=75+Math.sin(rad)*62;
+  document.getElementById('needle').setAttribute('x2',nx.toFixed(1));
+  document.getElementById('needle').setAttribute('y2',ny.toFixed(1));
+  // Update presets
+  document.querySelectorAll('.sv-pre').forEach(b=>{
+    const m=b.onclick?.toString().match(/setPreset\((\d+)\)/);
+    if(m) b.classList.toggle('act',parseInt(m[1])===physUs);
+  });
+
+}
+
+function getStep(){return parseInt(document.getElementById('stepSz').value)||20;}
+
+// Wrap-around: when hitting 0 or 180, continue from other side
+function applyStep(delta){
+  const newUs = Math.max(500, Math.min(2500, curUs + delta));
+  if(newUs === curUs) return;
+  wsSend({a:'servo_step', d: delta});
+  updServo(newUs);
+}
+
+function stepOnce(delta){applyStep(delta);}
+
+function holdStart(dir){
+  holdStop();
+  const doStep=()=>applyStep(dir*getStep());
+  doStep();
+  holdInterval=setInterval(doStep,55);
+}
+function holdStop(){
+  if(!holdInterval)return;
+  clearInterval(holdInterval);holdInterval=null;
+  wsSend({a:'servo_hold_stop'});
+}
+function setPreset(us){
+    wsSend({a:'servo_set',us});updServo(us);
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.querySelectorAll('.sv-btn[data-dir]').forEach(btn=>{
+    const dir=parseInt(btn.dataset.dir);
+    btn.addEventListener('pointerdown',e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);holdStart(dir);});
+    btn.addEventListener('pointerup',()=>holdStop());
+    btn.addEventListener('pointercancel',()=>holdStop());
+  });
+});
+window.addEventListener('pointerup',()=>holdStop());
+window.addEventListener('blur',()=>holdStop());
+
+async function loadNames(){
+  try{
+    const r=await fetch('/api/devices',{credentials:'same-origin'});
+    if(!r.ok)return;const d=await r.json();
+    if(!d.devices)return;
+    d.devices.forEach(dev=>{
+      const el=document.getElementById('rn_'+dev.id);
+      if(el)el.textContent=currentLang==='fa'?(dev.nameFA||dev.name):dev.name;
+    });
+  }catch(_){}
+}
+
+let effExpanded = false;
+function toggleEffects(){
+  effExpanded = !effExpanded;
+  const wrap = document.getElementById('effWrap');
+  const btn  = document.getElementById('effToggleTxt');
+  const fa   = currentLang === 'fa';
+  if(effExpanded){
+    wrap.classList.remove('eff-collapsed');
+    wrap.classList.add('eff-expanded');
+    btn.textContent = fa ? '▴ بستن' : '▴ Show less';
+  } else {
+    wrap.classList.remove('eff-expanded');
+    wrap.classList.add('eff-collapsed');
+    btn.textContent = fa ? '▾ نمایش همه جلوه‌ها' : '▾ Show all effects';
+  }
+}
+
+wsOn(d=>{
+  if(d.t!=='s')return;
+  if(d.r)  Object.keys(d.r).forEach(id=>updRelay(id,d.r[id]));
+  if(d.tr) d.tr.forEach((s,i)=>{timerSec[i]=s;if(s>0&&!timerMax[i])timerMax[i]=s;updTimer(i,s);});
+  if(d.su!=null) updServo(d.su);
+  if(d.ne!=null){curEff=d.ne;renderEffects();}
+  if(d.ns!=null){document.getElementById('spdSlider').value=d.ns;document.getElementById('spdVal').textContent=d.ns;}
+});
+
+function onLangChange(){renderRelays();renderEffects();applyLang();loadNames();}
+renderRelays();renderEffects();updServo(1500);startTick();loadNames();
+</script>
+</body>
+</html>

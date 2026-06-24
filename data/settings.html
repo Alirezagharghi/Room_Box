@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoomBox — Settings</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.dev-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05);gap:10px;}
+.dev-row:last-child{border-bottom:none;}
+.dev-id{font-size:10px;background:rgba(255,255,255,.06);padding:2px 7px;border-radius:5px;color:var(--muted);margin-top:2px;display:inline-block;}
+.dev-inputs{display:flex;gap:5px;flex-shrink:0;}
+.dev-inputs input{width:88px;}
+.sys-r{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.sys-r:last-child{border-bottom:none;}
+.sys-k{color:var(--muted);}
+.lcd-speeds{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.speed-pill{padding:5px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;
+  border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--muted);font-family:inherit;transition:.13s;}
+.speed-pill.sel{border-color:var(--p1);color:var(--p1);background:rgba(139,92,246,.1);}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div class="page-title">Room<span class="grad-text">Box</span></div>
+    <div class="row gap8">
+      <span id="wsLed" style="font-size:11px;color:var(--danger)">●</span>
+      <button class="lang-btn" id="langBtn" onclick="toggleLang()">EN</button>
+    </div>
+  </div>
+
+  <!-- Device Names -->
+  <div class="card mb12">
+    <div class="card-label" data-t="deviceNames"></div>
+    <div id="devList"></div>
+    <button class="sbtn s-save btn" style="width:100%;margin-top:12px;padding:10px;border-radius:10px;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.4);color:var(--p1);font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;" onclick="saveDevices()" data-t="save"></button>
+  </div>
+
+  <!-- LCD -->
+  <div class="card mb12">
+    <div class="card-label" id="lcdLabel">LCD Display</div>
+    <div class="lcd-preview">
+      <div class="lcd-line" id="prvL1">RoomBox 4.0     </div>
+      <div class="lcd-line" id="prvL2">Self-Hosted IoT </div>
+    </div>
+    <div class="srow">
+      <div><div class="slbl" id="lcdModeLabel">Custom Text</div><div class="ssub" id="lcdModeSub">Show custom text on LCD</div></div>
+      <label class="switch"><input type="checkbox" id="lcdCustom" onchange="updateLcdMode()"><span class="slider"></span></label>
+    </div>
+    <div id="lcdInputs" style="margin-top:12px;opacity:.4;pointer-events:none;">
+      <div style="margin-bottom:8px;">
+        <label style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:4px;" id="lLine1">Line 1 (scrolls if &gt;16 chars)</label>
+        <input class="sin finput" type="text" id="lcdL1" maxlength="64" placeholder="RoomBox 4.0" style="width:100%" oninput="previewLcd()">
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:4px;" id="lLine2">Line 2 (scrolls if &gt;16 chars)</label>
+        <input class="sin finput" type="text" id="lcdL2" maxlength="64" placeholder="Self-Hosted IoT" style="width:100%" oninput="previewLcd()">
+      </div>
+      <!-- Scroll speed -->
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;display:block;margin-bottom:6px;" id="lScrollSpeed">Scroll Speed</label>
+        <div class="lcd-speeds" id="speedPills">
+          <button class="speed-pill" onclick="setScrollSpeed(800)" data-ms="800" id="sp800">Slow</button>
+          <button class="speed-pill sel" onclick="setScrollSpeed(400)" data-ms="400" id="sp400">Normal</button>
+          <button class="speed-pill" onclick="setScrollSpeed(200)" data-ms="200" id="sp200">Fast</button>
+          <button class="speed-pill" onclick="setScrollSpeed(100)" data-ms="100" id="sp100">Turbo</button>
+        </div>
+      </div>
+      <button style="width:100%;padding:10px;border-radius:10px;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.4);color:var(--p1);font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;" onclick="saveLcd()" id="lcdSaveBtn">Send to LCD</button>
+    </div>
+
+    <!-- LCD content config (auto mode) -->
+    <div style="margin-top:12px;" id="lcdAutoConf">
+      <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px;" id="lcdAutoLabel">Auto Display Pages</div>
+      <div class="srow"><div><div class="slbl" id="lap1">Page 1: Temp &amp; Humidity</div></div><label class="switch"><input type="checkbox" id="lp1" checked onchange="sendLcdPages()"><span class="slider"></span></label></div>
+      <div class="srow"><div><div class="slbl" id="lap2">Page 2: Distance &amp; Servo</div></div><label class="switch"><input type="checkbox" id="lp2" checked onchange="sendLcdPages()"><span class="slider"></span></label></div>
+      <div class="srow"><div><div class="slbl" id="lap3">Page 3: IP &amp; Heap</div></div><label class="switch"><input type="checkbox" id="lp3" checked onchange="sendLcdPages()"><span class="slider"></span></label></div>
+    </div>
+  </div>
+
+  <!-- Password -->
+  <div class="card mb12">
+    <div class="card-label" data-t="changePass"></div>
+    <div class="srow">
+      <div class="slbl" data-t="newPass"></div>
+      <input type="password" class="sin" id="np1" style="width:140px">
+    </div>
+    <div class="srow">
+      <div class="slbl" data-t="repeatPass"></div>
+      <input type="password" class="sin" id="np2" style="width:140px">
+    </div>
+    <button style="width:100%;margin-top:12px;padding:10px;border-radius:10px;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.4);color:var(--p1);font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;" onclick="changePass()" data-t="changePass"></button>
+  </div>
+
+  <!-- Backup / Restore -->
+  <div class="card mb12">
+    <div class="card-label" id="backupLabel">Backup &amp; Restore</div>
+    <div class="srow">
+      <div><div class="slbl" id="bkDownLabel">Export Config</div><div class="ssub" id="bkDownSub">Download all settings as JSON</div></div>
+      <button style="padding:7px 14px;border-radius:8px;background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.35);color:var(--p1);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;" onclick="doExport()" id="exportBtn">Export</button>
+    </div>
+    <div class="srow">
+      <div><div class="slbl" id="bkUpLabel">Import Config</div><div class="ssub" id="bkUpSub">Restore from JSON backup</div></div>
+      <label style="padding:7px 14px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;" id="importBtn">
+        Import <input type="file" accept=".json" style="display:none" onchange="doImport(this)">
+      </label>
+    </div>
+  </div>
+
+  <!-- System Info -->
+  <div class="card mb12">
+    <div class="card-label" data-t="sysInfo"></div>
+    <div class="sys-r"><span class="sys-k">Version</span><span class="grad-text fw7">v4.0.0</span></div>
+    <div class="sys-r"><span class="sys-k">IP</span><span id="siIp">—</span></div>
+    <div class="sys-r"><span class="sys-k" data-t="heap"></span><span id="siHeap">—</span></div>
+    <div class="sys-r"><span class="sys-k" data-t="uptime"></span><span id="siUp">—</span></div>
+    <div class="sys-r"><span class="sys-k">RSSI</span><span id="siRssi">—</span></div>
+    <div class="sys-r" style="flex-direction:column;gap:3px;">
+      <span class="sys-k">Pin Map</span>
+      <span style="font-size:11px;color:var(--dim);line-height:1.9;">
+        D0=R1 · D7=R2 · D3=R3 · D4=R4<br>
+        D8=Servo · D1=SCL · D2=SDA<br>
+        D5=Trig · D6=Echo · A0=LDR
+      </span>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="card mb12">
+    <div class="srow">
+      <div><div class="slbl" data-t="restart"></div><div class="ssub">Reboot ESP8266</div></div>
+      <button style="padding:6px 14px;border-radius:8px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4);color:var(--warn);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;" onclick="doRestart()" data-t="restart"></button>
+    </div>
+    <div class="srow">
+      <div><div class="slbl" data-t="logout"></div><div class="ssub">Clear session</div></div>
+      <button style="padding:6px 14px;border-radius:8px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);color:var(--danger);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;" onclick="doLogout()" data-t="logout"></button>
+    </div>
+  </div>
+
+  <!-- GitHub -->
+  <div class="card mb12" style="border-color:rgba(139,92,246,.2)">
+    <div class="card-label" id="ghLabel">Open Source</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div class="slbl" id="ghProjectLabel">RoomBox Repository</div>
+        <div class="ssub" id="ghProjectSub">Source code, releases &amp; documentation</div>
+      </div>
+      <a href="https://github.com/Alirezagharghi/Room-box" target="_blank" rel="noopener"
+        style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;
+        background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.35);
+        color:var(--p1);font-size:12px;font-weight:700;text-decoration:none;transition:.14s;"
+        onmouseover="this.style.background='rgba(139,92,246,.2)'"
+        onmouseout="this.style.background='rgba(139,92,246,.1)'">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
+        GitHub
+      </a>
+    </div>
+  </div>
+
+  <div class="card" style="text-align:center;padding:22px">
+    <svg width="40" height="40" viewBox="0 0 72 72" style="display:block;margin:0 auto 10px">
+      <defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8B5CF6"/><stop offset="50%" stop-color="#EC4899"/><stop offset="100%" stop-color="#F97316"/></linearGradient></defs>
+      <path d="M36 4C36 4 58 4 62 8C66 12 68 14 68 36C68 58 66 60 62 64C58 68 58 68 36 68C14 68 14 68 10 64C6 60 4 58 4 36C4 14 6 12 10 8C14 4 36 4 36 4Z" fill="url(#lg2)"/>
+      <circle cx="36" cy="36" r="5" fill="rgba(255,255,255,.9)"/>
+      <line x1="26" y1="26" x2="36" y2="36" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+      <line x1="46" y1="26" x2="36" y2="36" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+      <line x1="26" y1="46" x2="36" y2="36" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+      <line x1="46" y1="46" x2="36" y2="36" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+    </svg>
+    <div style="font-size:16px;font-weight:800;">Room<span class="grad-text">Box</span> 4.0</div>
+    <div class="fs11 c-muted" style="margin-top:3px;">Self-Hosted IoT Control Center</div>
+    <div class="fs11" style="color:var(--dim);margin-top:2px;">ESP8266 · SHT21 · LDR · HY-SRF05 · SG90</div>
+  </div>
+</div>
+
+<nav class="bnav">
+  <a href="index.html"      class="ni"><span class="ic">⌂</span><span data-t="dashboard"></span></a>
+  <a href="control.html"    class="ni"><span class="ic">◈</span><span data-t="control"></span></a>
+  <a href="automation.html" class="ni"><span class="ic">⚡</span><span data-t="automation"></span></a>
+  <a href="sensors.html"    class="ni"><span class="ic">◎</span><span data-t="sensors"></span></a>
+  <a href="settings.html"   class="ni active"><span class="ic">✦</span><span data-t="settings"></span></a>
+</nav>
+<script src="app.js"></script>
+<script>
+let devices=[
+  {id:'r1',name:'Relay 1',nameFA:'رله ۱'},
+  {id:'r2',name:'Relay 2',nameFA:'رله ۲'},
+  {id:'r3',name:'Relay 3',nameFA:'رله ۳'},
+  {id:'r4',name:'Relay 4',nameFA:'رله ۴'},
+];
+let lcdScrollMs=400;
+
+async function loadDevices(){
+  try{const r=await fetch('/api/devices',{credentials:'same-origin'});if(r.ok){const d=await r.json();if(d.devices)devices=d.devices;}}catch(_){}
+  renderDevices();
+}
+function renderDevices(){
+  document.getElementById('devList').innerHTML=devices.map(d=>`
+    <div class="dev-row">
+      <div><div class="slbl">${currentLang==='fa'?(d.nameFA||d.name):d.name}</div><div class="dev-id">${d.id}</div></div>
+      <div class="dev-inputs">
+        <input class="sin" id="den_${d.id}" value="${d.name||''}" placeholder="EN" style="width:88px">
+        <input class="sin" id="dfa_${d.id}" value="${d.nameFA||d.name||''}" placeholder="فا" style="width:88px">
+      </div>
+    </div>`).join('');
+}
+async function saveDevices(){
+  devices.forEach(d=>{
+    const en=document.getElementById('den_'+d.id)?.value.trim();
+    const fa=document.getElementById('dfa_'+d.id)?.value.trim();
+    if(en)d.name=en;if(fa)d.nameFA=fa;
+  });
+  try{
+    const r=await fetch('/api/devices',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({devices})});
+    showToast(r.ok?t('saved'):t('errConn'));if(r.ok)renderDevices();
+  }catch(_){showToast(t('errConn'));}
+}
+
+// LCD
+function pad16(s){return (s+'                ').substring(0,16);}
+function previewLcd(){
+  const l1=document.getElementById('lcdL1').value||'';
+  const l2=document.getElementById('lcdL2').value||'';
+  document.getElementById('prvL1').textContent=pad16(l1);
+  document.getElementById('prvL2').textContent=pad16(l2);
+}
+function updateLcdMode(){
+  const custom=document.getElementById('lcdCustom').checked;
+  const inp=document.getElementById('lcdInputs');
+  const auto=document.getElementById('lcdAutoConf');
+  inp.style.opacity=custom?'1':'0.4';
+  inp.style.pointerEvents=custom?'auto':'none';
+  auto.style.opacity=custom?'0.4':'1';
+  auto.style.pointerEvents=custom?'none':'auto';
+  // If turning custom OFF, clear LCD lines and update auto display
+  if(!custom){
+    wsSend({a:'lcd_set',l1:'',l2:'',custom:false});
+  }
+}
+function setScrollSpeed(ms){
+  lcdScrollMs=ms;
+  document.querySelectorAll('.speed-pill').forEach(b=>{b.classList.toggle('sel',parseInt(b.dataset.ms)===ms);});
+  wsSend({a:'lcd_speed',ms});
+}
+async function saveLcd(){
+  const l1=document.getElementById('lcdL1').value||'';
+  const l2=document.getElementById('lcdL2').value||'';
+  const custom=document.getElementById('lcdCustom').checked;
+  wsSend({a:'lcd_set',l1,l2,custom,scroll_ms:lcdScrollMs});
+  showToast(t('saved'));
+}
+
+// Backup / Restore
+async function doExport(){
+  try{
+    const [rules,devices,cfg]=await Promise.all([
+      fetch('/api/rules',{credentials:'same-origin'}).then(r=>r.json()),
+      fetch('/api/devices',{credentials:'same-origin'}).then(r=>r.json()),
+      fetch('/api/status',{credentials:'same-origin'}).then(r=>r.json()),
+    ]);
+    const backup={version:'4.0.0',exported:new Date().toISOString(),rules,devices};
+    const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download=`roombox-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();showToast('Exported ✓');
+  }catch(e){showToast(t('errConn'));}
+}
+async function doImport(input){
+  const file=input.files[0];if(!file)return;
+  try{
+    const text=await file.text();
+    const data=JSON.parse(text);
+    const ok=[];
+    if(data.rules){
+      const r=await fetch('/api/rules',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(data.rules)});
+      if(r.ok)ok.push('rules');
+    }
+    if(data.devices){
+      const r=await fetch('/api/devices',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(data.devices)});
+      if(r.ok){ok.push('devices');devices=(data.devices.devices||[]);renderDevices();}
+    }
+    showToast(ok.length?`Imported: ${ok.join(', ')} ✓`:t('errConn'));
+  }catch(e){showToast('Invalid file');}
+  input.value='';
+}
+
+let lcdLoaded=false;
+wsOn(d=>{
+  if(d.t!=='s')return;
+  if(d.fh)document.getElementById('siHeap').textContent=Math.round(d.fh/1024)+' KB';
+  if(d.up)document.getElementById('siUp').textContent=fmtUptime(d.up);
+  if(d.rssi)document.getElementById('siRssi').textContent=d.rssi+' dBm';
+  if(!lcdLoaded){
+    lcdLoaded=true;
+    if(d.l1!=null){document.getElementById('lcdL1').value=d.l1;document.getElementById('prvL1').textContent=pad16(d.l1);}
+    if(d.l2!=null){document.getElementById('lcdL2').value=d.l2;document.getElementById('prvL2').textContent=pad16(d.l2);}
+    if(d.lc!=null){document.getElementById('lcdCustom').checked=d.lc;updateLcdMode();}
+    if(d.lp!=null){
+      const lp=d.lp;
+      const lp1=document.getElementById('lp1');
+      const lp2=document.getElementById('lp2');
+      const lp3=document.getElementById('lp3');
+      if(lp1) lp1.checked=!!(lp&1);
+      if(lp2) lp2.checked=!!(lp&2);
+      if(lp3) lp3.checked=!!(lp&4);
+    }
+  }
+});
+
+fetch('/api/status',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{if(d.ip)document.getElementById('siIp').textContent=d.ip;}).catch(()=>{});
+
+async function changePass(){
+  const p1=document.getElementById('np1').value;
+  const p2=document.getElementById('np2').value;
+  if(p1.length<6){showToast(t('errShort'));return;}
+  if(p1!==p2){showToast(t('errMatch'));return;}
+  try{const r=await fetch('/api/change-password',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({password:p1})});showToast(r.ok?t('saved'):t('errConn'));if(r.ok){document.getElementById('np1').value='';document.getElementById('np2').value='';}}catch(_){showToast(t('errConn'));}
+}
+async function doRestart(){
+  if(!confirm(currentLang==='fa'?'ری‌استارت شود؟':'Restart device?'))return;
+  try{await fetch('/api/restart',{method:'POST',credentials:'same-origin'});showToast('Restarting…');}catch(_){}
+}
+
+function sendLcdPages(){
+  const p1=document.getElementById('lp1')?.checked?1:0;
+  const p2=document.getElementById('lp2')?.checked?2:0;
+  const p3=document.getElementById('lp3')?.checked?4:0;
+  wsSend({a:'lcd_pages', pages: p1|p2|p3});
+}
+
+function translateLcd(){
+  const fa=currentLang==='fa';
+  const el=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
+  el('lcdLabel',       fa?'نمایشگر LCD':'LCD Display');
+  el('lcdModeLabel',   fa?'متن سفارشی':'Custom Text');
+  el('lcdModeSub',     fa?'نمایش متن دلخواه روی LCD':'Show custom text on LCD');
+  el('lLine1',         fa?'خط اول (اگر بیشتر از ۱۶ کاراکتر بود، اسکرول می‌شود)':'Line 1 (scrolls if >16 chars)');
+  el('lLine2',         fa?'خط دوم (اگر بیشتر از ۱۶ کاراکتر بود، اسکرول می‌شود)':'Line 2 (scrolls if >16 chars)');
+  el('lScrollSpeed',   fa?'سرعت اسکرول':'Scroll Speed');
+  el('lcdAutoLabel',   fa?'صفحات خودکار':'Auto Display Pages');
+  el('lap1',           fa?'صفحه ۱: دما و رطوبت':'Page 1: Temp & Humidity');
+  el('lap2',           fa?'صفحه ۲: فاصله و سروو':'Page 2: Distance & Servo');
+  el('lap3',           fa?'صفحه ۳: IP و حافظه':'Page 3: IP & Heap');
+  el('lcdSaveBtn',     fa?'ارسال به LCD':'Send to LCD');
+  el('backupLabel',    fa?'پشتیبان‌گیری و بازیابی':'Backup & Restore');
+  el('bkDownLabel',    fa?'خروجی تنظیمات':'Export Config');
+  el('bkDownSub',      fa?'دانلود تمام تنظیمات به صورت JSON':'Download all settings as JSON');
+  el('bkUpLabel',      fa?'وارد کردن تنظیمات':'Import Config');
+  el('bkUpSub',        fa?'بازیابی از فایل پشتیبان JSON':'Restore from JSON backup');
+  el('exportBtn',      fa?'خروجی':'Export');
+  el('importBtn',      fa?'وارد کردن ◂':'Import ');
+  // Speed pills
+  const smap={800:fa?'کند':'Slow',400:fa?'عادی':'Normal',200:fa?'سریع':'Fast',100:fa?'توربو':'Turbo'};
+  document.querySelectorAll('.speed-pill').forEach(b=>{
+    const ms=parseInt(b.dataset.ms);if(smap[ms])b.childNodes[0].textContent=smap[ms];
+  });
+}
+
+function translateGitHub(){
+  const fa=currentLang==='fa';
+  const el=(id,t)=>{const e=document.getElementById(id);if(e)e.textContent=t;};
+  el('ghLabel',       fa?'متن باز':'Open Source');
+  el('ghProjectLabel',fa?'مخزن RoomBox':'RoomBox Repository');
+  el('ghProjectSub',  fa?'کد منبع، نسخه‌ها و مستندات':'Source code, releases & documentation');
+}
+function onLangChange(){renderDevices();translateLcd();translateGitHub();applyLang();}
+loadDevices();
+translateLcd();
+translateGitHub();
+</script>
+</body>
+</html>

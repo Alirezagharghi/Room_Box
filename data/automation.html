@@ -1,0 +1,660 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoomBox — Automation</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* ── Select Styling ── */
+select {
+  -webkit-appearance:none; appearance:none;
+  background:rgba(255,255,255,.07) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238b90a8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 8px center;
+  border:1px solid rgba(255,255,255,.12); border-radius:8px;
+  color:var(--text); padding:8px 28px 8px 10px;
+  font-size:13px; font-family:inherit; outline:none; cursor:pointer;
+}
+select:focus { border-color:var(--accent); }
+select option { background:#1a1c2a; }
+
+/* ── Rule Cards ── */
+.rules-list { display:flex; flex-direction:column; gap:10px; }
+.rule-card  {
+  background:var(--card); border:1px solid var(--border);
+  border-radius:14px; overflow:hidden;
+  transition:border .2s, box-shadow .2s;
+}
+.rule-card.active { border-color:rgba(0,229,204,.3); box-shadow:0 0 14px rgba(0,0,0,.2); }
+.rule-head {
+  display:flex; align-items:center; gap:10px;
+  padding:14px 14px 10px;
+}
+.rule-icon { font-size:20px; flex-shrink:0; }
+.rule-meta { flex:1; min-width:0; }
+.rule-name { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rule-summary { font-size:11px; color:var(--muted); margin-top:3px; line-height:1.5; }
+.rule-body  { padding:0 14px 10px; display:flex; flex-direction:column; gap:6px; }
+.rule-section { display:flex; align-items:flex-start; gap:8px; }
+.rs-tag {
+  font-size:9px; font-weight:700; padding:3px 6px; border-radius:5px;
+  flex-shrink:0; margin-top:2px; letter-spacing:.04em;
+}
+.rs-if   { background:rgba(96,165,250,.15); color:var(--servo); }
+.rs-then { background:rgba(0,229,204,.12);  color:var(--accent); }
+.rs-text { font-size:12px; color:var(--text); line-height:1.6; }
+.rule-foot {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  padding:8px 14px 12px; border-top:1px solid rgba(255,255,255,.05);
+}
+.live-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+.live-txt { font-size:11px; color:var(--muted); flex:1; }
+.rfoot-btns { display:flex; gap:6px; }
+.r-btn {
+  font-size:11px; padding:4px 11px; border-radius:7px;
+  cursor:pointer; font-family:inherit; transition:.13s; border:1px solid;
+}
+.r-btn-edit { border-color:var(--border); background:rgba(255,255,255,.05); color:var(--text); }
+.r-btn-edit:hover { border-color:var(--bh); }
+.r-btn-del  { border-color:rgba(248,113,113,.3); background:rgba(248,113,113,.08); color:var(--danger); }
+.r-btn-del:hover  { background:rgba(248,113,113,.15); }
+
+/* ── FAB ── */
+.fab {
+  position:fixed; bottom:72px; left:50%; transform:translateX(-50%);
+  background:var(--accent); color:#000; font-weight:700; font-size:14px;
+  border:none; border-radius:50px; padding:12px 26px; cursor:pointer;
+  box-shadow:0 4px 20px rgba(0,229,204,.3); z-index:200; font-family:inherit;
+  white-space:nowrap;
+}
+
+/* ── Modal ── */
+.modal-ov {
+  position:fixed; inset:0; background:rgba(0,0,0,.75);
+  display:none; align-items:flex-end; justify-content:center; z-index:300;
+}
+.modal-ov.open { display:flex; }
+.modal {
+  background:var(--bg2); border-radius:22px 22px 0 0;
+  width:100%; max-width:520px; max-height:92vh;
+  overflow-y:auto; padding:20px 18px 40px;
+}
+.modal-top {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:18px;
+}
+.modal-title { font-size:17px; font-weight:700; }
+.modal-close {
+  width:30px; height:30px; border-radius:50%; display:flex;
+  align-items:center; justify-content:center; cursor:pointer;
+  background:rgba(255,255,255,.07); border:none; color:var(--muted);
+  font-size:16px; font-family:inherit;
+}
+
+/* ── Form Sections ── */
+.f-section { margin-bottom:16px; }
+.f-section-title {
+  font-size:11px; font-weight:700; color:var(--muted);
+  text-transform:uppercase; letter-spacing:.06em; margin-bottom:10px;
+  display:flex; align-items:center; gap:8px;
+}
+.f-section-title::after {
+  content:''; flex:1; height:1px; background:rgba(255,255,255,.07);
+}
+.f-name input {
+  width:100%; background:rgba(255,255,255,.06); border:1px solid var(--border);
+  border-radius:10px; padding:10px 12px; font-size:14px; color:var(--text);
+  font-family:inherit; outline:none;
+}
+.f-name input:focus { border-color:var(--accent); }
+
+/* Condition row */
+.cond-row {
+  display:flex; align-items:center; gap:6px;
+  background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07);
+  border-radius:10px; padding:8px 10px; margin-bottom:6px;
+}
+.cond-row select { flex:1; min-width:0; }
+.cond-row select.op-sel { flex:0 0 60px; }
+.cond-row select.val-inp { flex:0 0 68px; padding-right:8px; background-image:none; }
+.cond-row input[type=number] {
+  flex:0 0 68px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12);
+  border-radius:8px; color:var(--text); padding:8px 8px; font-size:13px;
+  font-family:inherit; outline:none; width:68px;
+}
+.cond-row input[type=number]:focus { border-color:var(--accent); }
+.row-del {
+  width:26px; height:26px; flex-shrink:0; border-radius:6px; border:none;
+  background:rgba(248,113,113,.1); color:var(--danger); cursor:pointer;
+  display:flex; align-items:center; justify-content:center; font-size:14px;
+}
+
+/* Logic toggle pills */
+.logic-pills { display:flex; gap:6px; margin-bottom:8px; }
+.logic-pill {
+  padding:5px 14px; border-radius:20px; cursor:pointer; font-size:12px;
+  font-weight:600; border:1px solid var(--border);
+  background:rgba(255,255,255,.04); color:var(--muted); transition:.13s;
+}
+.logic-pill.sel { background:rgba(0,229,204,.12); border-color:var(--accent); color:var(--accent); }
+
+/* Action row */
+.act-row {
+  background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07);
+  border-radius:10px; padding:10px; margin-bottom:8px;
+}
+.act-row-top { display:flex; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap; }
+.act-row-top select { flex:1; min-width:80px; }
+.state-pills { display:flex; gap:5px; }
+.state-pill {
+  padding:5px 12px; border-radius:16px; cursor:pointer; font-size:12px;
+  font-weight:600; border:1px solid var(--border);
+  background:rgba(255,255,255,.04); color:var(--muted); transition:.13s;
+}
+.state-pill.on-sel  { background:rgba(52,211,153,.12); border-color:var(--ok);    color:var(--ok); }
+.state-pill.off-sel { background:rgba(248,113,113,.12); border-color:var(--danger);color:var(--danger); }
+.act-row-bot { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.act-field label { font-size:10px; color:var(--muted); display:block; margin-bottom:3px; }
+.act-field input {
+  width:100%; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12);
+  border-radius:8px; color:var(--text); padding:7px 8px; font-size:13px;
+  font-family:inherit; outline:none; box-sizing:border-box;
+}
+.act-field input:focus { border-color:var(--accent); }
+
+/* Add row buttons */
+.add-row-btn {
+  width:100%; padding:8px; border-radius:8px; border:1px dashed rgba(255,255,255,.15);
+  background:transparent; color:var(--muted); font-size:12px;
+  cursor:pointer; font-family:inherit; transition:.13s; margin-bottom:6px;
+}
+.add-row-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+/* Settings row */
+.set-row { display:flex; align-items:center; justify-content:space-between;
+  gap:10px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.06); }
+.set-row:last-child { border-bottom:none; }
+.set-lbl { font-size:13px; }
+.set-sub { font-size:11px; color:var(--muted); margin-top:1px; }
+.set-row input[type=number] {
+  width:80px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12);
+  border-radius:8px; color:var(--text); padding:7px 10px; font-size:13px;
+  font-family:inherit; outline:none; text-align:center;
+}
+.set-row input[type=number]:focus { border-color:var(--accent); }
+
+/* Modal footer */
+.modal-btns { display:flex; gap:10px; margin-top:20px; }
+.m-save   { flex:1; background:var(--accent); color:#000; font-weight:700; border:none;
+  padding:12px; border-radius:12px; cursor:pointer; font-size:14px; font-family:inherit; }
+.m-cancel { flex:0 0 80px; background:rgba(255,255,255,.07); color:var(--text);
+  border:1px solid var(--border); padding:12px; border-radius:12px;
+  cursor:pointer; font-size:14px; font-family:inherit; }
+
+/* Empty state */
+.empty-state { text-align:center; padding:52px 20px; }
+.empty-state .ei { font-size:48px; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="page-header">
+    <div class="page-title">⚡ <span data-t="automation"></span></div>
+    <div class="row gap8">
+      <span class="badge ok-badge" id="rCount">0</span>
+      <button class="lang-btn" id="langBtn" onclick="toggleLang()">EN</button>
+    </div>
+  </div>
+
+  <!-- Live sensor context bar -->
+  <div class="card mb12" style="padding:10px 14px">
+    <div class="row jsb" style="flex-wrap:wrap;gap:10px">
+      <span class="fs12 c-muted" id="liveLabel">Live values</span>
+      <div class="row gap12 fs13">
+        <span>🌡️ <b id="lvT">—</b>°C</span>
+        <span>💧 <b id="lvH">—</b>%</span>
+        <span>📡 <b id="lvD">—</b>cm</span>
+        <span>💡 <b id="lvL">—</b>%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="rules-list" id="ruleList"></div>
+</div>
+
+<button class="fab" id="fabBtn" onclick="openModal()">＋ <span id="fabTxt">Rule</span></button>
+
+<nav class="bnav">
+  <a href="index.html"      class="ni"><span class="ic">🏠</span><span data-t="dashboard"></span></a>
+  <a href="control.html"    class="ni"><span class="ic">🎛️</span><span data-t="control"></span></a>
+  <a href="automation.html" class="ni active"><span class="ic">⚡</span><span data-t="automation"></span></a>
+  <a href="sensors.html"    class="ni"><span class="ic">🌡️</span><span data-t="sensors"></span></a>
+  <a href="settings.html"   class="ni"><span class="ic">⚙️</span><span data-t="settings"></span></a>
+</nav>
+
+<!-- ── Modal ── -->
+<div class="modal-ov" id="mOv" onclick="if(event.target===this)closeModal()">
+<div class="modal" onclick="event.stopPropagation()">
+
+  <div class="modal-top">
+    <div class="modal-title" id="mTitle">New Rule</div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+  </div>
+
+  <!-- Name -->
+  <div class="f-section f-name">
+    <div class="f-section-title" id="ftName">Rule Name</div>
+    <input type="text" id="fName" placeholder="e.g. Cool Down">
+  </div>
+
+  <!-- Conditions -->
+  <div class="f-section">
+    <div class="f-section-title" id="ftCond">Conditions (IF)</div>
+    <div id="condRows"></div>
+    <div class="logic-pills" id="logicPills" style="display:none">
+      <button class="logic-pill sel" id="lpAnd" onclick="setLogic('AND')">AND</button>
+      <button class="logic-pill"     id="lpOr"  onclick="setLogic('OR')">OR</button>
+    </div>
+    <button class="add-row-btn" id="addCondBtn" onclick="addCondRow()">＋ <span id="addCondTxt">Add Condition</span></button>
+  </div>
+
+  <!-- Actions -->
+  <div class="f-section">
+    <div class="f-section-title" id="ftAct">Actions (THEN)</div>
+    <div id="actRows"></div>
+    <button class="add-row-btn" id="addActBtn" onclick="addActRow()">＋ <span id="addActTxt">Add Action</span></button>
+  </div>
+
+  <!-- Settings -->
+  <div class="f-section">
+    <div class="f-section-title" id="ftSet">Settings</div>
+    <div class="set-row">
+      <div>
+        <div class="set-lbl" id="stCooldown">Cooldown (s)</div>
+        <div class="set-sub" id="stCooldownSub">Min. seconds before re-triggering</div>
+      </div>
+      <input type="number" id="fCooldown" value="30" min="0">
+    </div>
+    <div class="set-row">
+      <div>
+        <div class="set-lbl" id="stAutoRev">Auto Reverse</div>
+        <div class="set-sub" id="stAutoRevSub">Undo actions when condition clears</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="fAutoRev"><span class="slider"></span></label>
+    </div>
+  </div>
+
+  <div class="modal-btns">
+    <button class="m-cancel" onclick="closeModal()" data-t="cancel"></button>
+    <button class="m-save"   onclick="saveRule()"   data-t="save"></button>
+  </div>
+
+</div>
+</div>
+
+<script src="app.js"></script>
+<script>
+// ── Data ───────────────────────────────────────────────────
+const SOURCES = [
+  {v:'tmp', fa:'دما (°C)',      en:'Temp (°C)'},
+  {v:'hum', fa:'رطوبت (%)',     en:'Humidity (%)'},
+  {v:'dst', fa:'فاصله (cm)',    en:'Distance (cm)'},
+  {v:'lux', fa:'نور (%)',       en:'Light (%)'},
+];
+const OPS = [
+  {v:'>',  l:'>'},  {v:'<',  l:'<'},
+  {v:'>=', l:'≥'},  {v:'<=', l:'≤'},  {v:'==', l:'='},
+];
+const TARGETS = [
+  {v:'r1', fa:'نئون بنفش',  en:'Purple Neon'},
+  {v:'r2', fa:'نئون نارنجی',en:'Orange Neon'},
+  {v:'r3', fa:'پنکه',       en:'Fan'},
+  {v:'r4', fa:'LED Strip',  en:'LED Strip'},
+];
+
+let rules = [], nextId = 1;
+let editingId = null; // null = new rule, number = editing
+let currentLogic = 'SINGLE';
+let liveVals = {tmp:null,hum:null,dst:null,lux:null};
+
+const SRC_L = k => (SOURCES.find(x=>x.v===k)||SOURCES[0])[currentLang==='fa'?'fa':'en'];
+const TGT_L = k => (TARGETS.find(x=>x.v===k)||TARGETS[0])[currentLang==='fa'?'fa':'en'];
+
+// ── Load / Save ─────────────────────────────────────────────
+async function loadRules() {
+  try {
+    const r = await fetch('/api/rules',{credentials:'same-origin'});
+    if (r.ok) { const d=await r.json(); rules=d.rules||[]; }
+  } catch(_) {}
+  nextId = rules.length ? Math.max(...rules.map(r=>r.id))+1 : 1;
+  renderRules();
+}
+
+async function saveRulesToServer() {
+  try {
+    await fetch('/api/rules',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',body:JSON.stringify({rules})});
+  } catch(_) {}
+}
+
+// ── Condition evaluation (mirrors firmware) ──────────────────
+function evalCond(c) {
+  const v = liveVals[c.source];
+  if (v === null || v === undefined) return null;
+  const x = parseFloat(c.value);
+  if (c.operator==='>') return v>x; if(c.operator==='<') return v<x;
+  if (c.operator==='>=')return v>=x; if(c.operator==='<=')return v<=x;
+  if (c.operator==='==')return Math.abs(v-x)<0.5;
+  return null;
+}
+
+function evalRule(ru) {
+  const conds = ru.condition.conditions;
+  const logic = ru.condition.logic;
+  const res = conds.map(c=>evalCond(c));
+  if (res.some(r=>r===null)) return null;
+  if (logic==='AND') return res.every(Boolean);
+  if (logic==='OR')  return res.some(Boolean);
+  return res[0];
+}
+
+// ── Render Rules ─────────────────────────────────────────────
+function renderRules() {
+  const fa = currentLang==='fa';
+  document.getElementById('rCount').textContent = rules.length;
+  document.getElementById('fabTxt').textContent = fa?'قانون جدید':'New Rule';
+  document.getElementById('liveLabel').textContent = fa?'مقادیر زنده':'Live values';
+
+  const el = document.getElementById('ruleList');
+  if (!rules.length) {
+    el.innerHTML=`<div class="empty-state fu"><div class="ei">⚡</div>
+      <div class="c-muted fs13">${fa?'هنوز قانونی تعریف نشده':'No rules defined yet'}</div></div>`;
+    return;
+  }
+
+  el.innerHTML = rules.map(ru => {
+    const logic = ru.condition.logic;
+    const logicWord = logic==='AND'?(fa?'و':'AND'): logic==='OR'?(fa?'یا':'OR'):'';
+    const condTxt = ru.condition.conditions
+      .map(c=>`${SRC_L(c.source)} ${c.operator} ${c.value}`)
+      .join(` <span style="color:var(--warn);font-weight:700">${logicWord}</span> `);
+    const actTxt = (ru.actions||[]).map(a=>{
+      let s = `${TGT_L(a.target)} → ${a.state==='on'?(fa?'روشن':'ON'):(fa?'خاموش':'OFF')}`;
+      if(a.delay_sec>0) s+=` (${fa?'بعد از':'after'} ${a.delay_sec}s)`;
+      if(a.auto_off_sec>0) s+=` → ${fa?'خاموش بعد از':'off after'} ${a.auto_off_sec}s`;
+      return s;
+    }).join(' | ');
+
+    const evalRes = evalRule(ru);
+    const dotColor = evalRes===true?'var(--ok)':evalRes===false?'var(--danger)':'var(--muted)';
+    const dotTxt   = evalRes===true?(fa?'شرط برقراره':'Condition met'):
+                     evalRes===false?(fa?'شرط برقرار نیست':'Not met'):
+                     (fa?'در انتظار داده':'Awaiting data');
+
+    return `<div class="rule-card ${ru.enabled?'active':''} fu" id="rl_${ru.id}">
+      <div class="rule-head">
+        <div class="rule-icon">⚡</div>
+        <div class="rule-meta">
+          <div class="rule-name">${ru.name}</div>
+        </div>
+        <label class="switch" style="flex-shrink:0">
+          <input type="checkbox" ${ru.enabled?'checked':''} onchange="toggleRule(${ru.id},this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="rule-body">
+        <div class="rule-section">
+          <span class="rs-tag rs-if">IF</span>
+          <span class="rs-text">${condTxt}</span>
+        </div>
+        <div class="rule-section">
+          <span class="rs-tag rs-then">THEN</span>
+          <span class="rs-text">${actTxt||'—'}</span>
+        </div>
+      </div>
+      <div class="rule-foot">
+        <div class="live-dot" style="background:${dotColor}"></div>
+        <div class="live-txt">${dotTxt}</div>
+        <div class="rfoot-btns">
+          <button class="r-btn r-btn-edit" onclick="editRule(${ru.id})">${fa?'ویرایش':'Edit'}</button>
+          <button class="r-btn r-btn-del"  onclick="deleteRule(${ru.id})">${fa?'حذف':'Delete'}</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleRule(id,en) {
+  const r=rules.find(x=>x.id===id);
+  if(r){ r.enabled=en; saveRulesToServer(); renderRules(); }
+}
+function deleteRule(id) {
+  rules=rules.filter(x=>x.id!==id);
+  saveRulesToServer(); renderRules();
+}
+
+// ── Modal ────────────────────────────────────────────────────
+function srcOpts(sel='tmp') {
+  return SOURCES.map(s=>`<option value="${s.v}" ${s.v===sel?'selected':''}>${currentLang==='fa'?s.fa:s.en}</option>`).join('');
+}
+function tgtOpts(sel='r1') {
+  return TARGETS.map(t=>`<option value="${t.v}" ${t.v===sel?'selected':''}>${currentLang==='fa'?t.fa:t.en}</option>`).join('');
+}
+function opOpts(sel='>') {
+  return OPS.map(o=>`<option value="${o.v}" ${o.v===sel?'selected':''}>${o.l}</option>`).join('');
+}
+
+let condIdx=0, actIdx=0;
+
+function addCondRow(src='tmp', op='>', val='', animated=true) {
+  const id = condIdx++;
+  const fa = currentLang==='fa';
+  const div = document.createElement('div');
+  div.className='cond-row'+(animated?' fu':'');
+  div.id='cr_'+id;
+  div.innerHTML=`
+    <select class="src-sel" id="cs_${id}">${srcOpts(src)}</select>
+    <select class="op-sel"  id="co_${id}" style="flex:0 0 56px">${opOpts(op)}</select>
+    <input  type="number" id="cv_${id}" value="${val}" placeholder="0"
+      style="flex:0 0 64px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:8px;color:var(--text);padding:7px 7px;font-size:13px;font-family:inherit;outline:none;width:64px">
+    <button class="row-del" onclick="delCondRow('cr_${id}')" title="${fa?'حذف':'Remove'}">✕</button>`;
+  document.getElementById('condRows').appendChild(div);
+  updateLogicUI();
+}
+
+function delCondRow(id) {
+  const el=document.getElementById(id);
+  if(el) el.remove();
+  updateLogicUI();
+}
+
+function updateLogicUI() {
+  const rows = document.querySelectorAll('.cond-row');
+  document.getElementById('logicPills').style.display = rows.length>1?'flex':'none';
+}
+
+function setLogic(l) {
+  currentLogic = l;
+  document.getElementById('lpAnd').classList.toggle('sel',l==='AND');
+  document.getElementById('lpOr').classList.toggle('sel', l==='OR');
+}
+
+function addActRow(tgt='r1', state='on', delaySec=0, autoOffSec=0, animated=true) {
+  const id = actIdx++;
+  const fa = currentLang==='fa';
+  const div = document.createElement('div');
+  div.className='act-row'+(animated?' fu':'');
+  div.id='ar_'+id;
+  div.innerHTML=`
+    <div class="act-row-top">
+      <select id="at_${id}" style="flex:1">${tgtOpts(tgt)}</select>
+      <div class="state-pills">
+        <button class="state-pill ${state==='on'?'on-sel':''}"
+          onclick="setActState('${id}','on')" id="asp_on_${id}">
+          ${fa?'روشن':'ON'}
+        </button>
+        <button class="state-pill ${state==='off'?'off-sel':''}"
+          onclick="setActState('${id}','off')" id="asp_off_${id}">
+          ${fa?'خاموش':'OFF'}
+        </button>
+      </div>
+      <button class="row-del" onclick="delActRow('ar_${id}')" title="${fa?'حذف':'Remove'}">✕</button>
+    </div>
+    <div class="act-row-bot">
+      <div class="act-field">
+        <label>${fa?'تاخیر (ثانیه)':'Delay (s)'}</label>
+        <input type="number" id="ad_${id}" value="${delaySec}" min="0" placeholder="0">
+      </div>
+      <div class="act-field">
+        <label>${fa?'خاموش خودکار بعد از (ثانیه، ۰=هیچوقت)':'Auto OFF after (s, 0=never)'}</label>
+        <input type="number" id="ao_${id}" value="${autoOffSec}" min="0" placeholder="0">
+      </div>
+    </div>`;
+  document.getElementById('actRows').appendChild(div);
+}
+
+function delActRow(id) {
+  const el=document.getElementById(id);
+  if(el) el.remove();
+}
+
+function setActState(id, state) {
+  document.getElementById('asp_on_'+id).className = 'state-pill'+(state==='on'?' on-sel':'');
+  document.getElementById('asp_off_'+id).className= 'state-pill'+(state==='off'?' off-sel':'');
+  document.getElementById('asp_on_'+id).dataset.sel  = state==='on'?'1':'0';
+  document.getElementById('asp_off_'+id).dataset.sel = state==='off'?'1':'0';
+}
+
+function openModal(ruleId=null) {
+  editingId = ruleId;
+  condIdx=0; actIdx=0;
+  document.getElementById('condRows').innerHTML='';
+  document.getElementById('actRows').innerHTML='';
+  currentLogic='SINGLE';
+  setLogic('SINGLE');
+
+  const fa = currentLang==='fa';
+  document.getElementById('mTitle').textContent = ruleId
+    ? (fa?'ویرایش قانون':'Edit Rule')
+    : (fa?'قانون جدید':'New Rule');
+  translateModal();
+
+  if (ruleId) {
+    const ru = rules.find(x=>x.id===ruleId);
+    if (!ru) return;
+    document.getElementById('fName').value = ru.name;
+    document.getElementById('fCooldown').value = ru.cooldown_sec||30;
+    document.getElementById('fAutoRev').checked = ru.auto_reverse||false;
+    // Conditions
+    const logic = ru.condition.logic;
+    currentLogic = (ru.condition.conditions.length===1)?'SINGLE':logic;
+    setLogic(currentLogic);
+    ru.condition.conditions.forEach(c=>addCondRow(c.source,c.operator,c.value,false));
+    // Actions
+    (ru.actions||[]).forEach(a=>addActRow(a.target,a.state,a.delay_sec||0,a.auto_off_sec||0,false));
+  } else {
+    document.getElementById('fName').value='';
+    document.getElementById('fCooldown').value='30';
+    document.getElementById('fAutoRev').checked=false;
+    addCondRow('tmp','>','',false);
+    addActRow('r1','on',0,0,false);
+  }
+
+  updateLogicUI();
+  document.getElementById('mOv').classList.add('open');
+}
+
+function editRule(id) { openModal(id); }
+function closeModal() { document.getElementById('mOv').classList.remove('open'); }
+
+function saveRule() {
+  const fa = currentLang==='fa';
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { showToast(fa?'نام الزامی است':'Name required'); return; }
+
+  // Collect conditions
+  const condEls = document.querySelectorAll('.cond-row');
+  if (!condEls.length) { showToast(fa?'حداقل یک شرط الزامی است':'Add at least one condition'); return; }
+  const conditions = [];
+  let valid = true;
+  condEls.forEach(row => {
+    const id = row.id.replace('cr_','');
+    const src = document.getElementById('cs_'+id)?.value;
+    const op  = document.getElementById('co_'+id)?.value;
+    const val = document.getElementById('cv_'+id)?.value;
+    if(!src||val==='') { valid=false; return; }
+    conditions.push({source:src, operator:op, value:parseFloat(val)});
+  });
+  if (!valid || !conditions.length) { showToast(fa?'مقدار شرط را وارد کنید':'Enter condition value'); return; }
+
+  // Collect actions
+  const actEls = document.querySelectorAll('.act-row');
+  if (!actEls.length) { showToast(fa?'حداقل یک اکشن الزامی است':'Add at least one action'); return; }
+  const actions = [];
+  actEls.forEach(row => {
+    const id = row.id.replace('ar_','');
+    const tgt  = document.getElementById('at_'+id)?.value;
+    const onBtn = document.getElementById('asp_on_'+id);
+    const state = (onBtn&&onBtn.classList.contains('on-sel'))?'on':'off';
+    const delay = parseInt(document.getElementById('ad_'+id)?.value)||0;
+    const autoOff = parseInt(document.getElementById('ao_'+id)?.value)||0;
+    if(tgt) actions.push({target:tgt,state,delay_sec:delay,auto_off_sec:autoOff});
+  });
+  if (!actions.length) { showToast(fa?'حداقل یک دستگاه هدف الزامی است':'Add at least one action'); return; }
+
+  const logic = conditions.length>1 ? currentLogic : 'SINGLE';
+
+  const ruleObj = {
+    id: editingId || nextId++,
+    name,
+    enabled: true,
+    condition: {logic, conditions},
+    actions,
+    auto_reverse: document.getElementById('fAutoRev').checked,
+    cooldown_sec: parseInt(document.getElementById('fCooldown').value)||30
+  };
+
+  if (editingId) {
+    const idx = rules.findIndex(x=>x.id===editingId);
+    if (idx>=0) rules[idx]=ruleObj; else rules.push(ruleObj);
+  } else {
+    rules.push(ruleObj);
+  }
+
+  saveRulesToServer();
+  renderRules();
+  closeModal();
+}
+
+function translateModal() {
+  const fa = currentLang==='fa';
+  document.getElementById('ftName').firstChild.textContent = fa?'نام قانون':'Rule Name';
+  document.getElementById('ftCond').firstChild.textContent = fa?'شرط‌ها (اگر)':'Conditions (IF)';
+  document.getElementById('ftAct').firstChild.textContent  = fa?'اکشن‌ها (سپس)':'Actions (THEN)';
+  document.getElementById('ftSet').firstChild.textContent  = fa?'تنظیمات':'Settings';
+  document.getElementById('stCooldown').textContent = fa?'تاخیر تکرار (ثانیه)':'Cooldown (s)';
+  document.getElementById('stCooldownSub').textContent = fa?'حداقل فاصله بین اجراها':'Min. seconds before re-triggering';
+  document.getElementById('stAutoRev').textContent = fa?'برگشت خودکار':'Auto Reverse';
+  document.getElementById('stAutoRevSub').textContent = fa?'وقتی شرط برقرار نشد اکشن را برعکس کن':'Undo actions when condition clears';
+  document.getElementById('addCondTxt').textContent = fa?'افزودن شرط':'Add Condition';
+  document.getElementById('addActTxt').textContent  = fa?'افزودن دستگاه هدف':'Add Target Device';
+}
+
+function onLangChange() { renderRules(); applyLang(); }
+
+// ── WebSocket — live values ───────────────────────────────────
+wsOn(d=>{
+  if(d.t!=='s') return;
+  if(d.tmp!=null){liveVals.tmp=d.tmp; document.getElementById('lvT').textContent=d.tmp.toFixed(1);}
+  if(d.hum!=null){liveVals.hum=d.hum; document.getElementById('lvH').textContent=Math.round(d.hum);}
+  if(d.dst!=null){liveVals.dst=d.dst; document.getElementById('lvD').textContent=Math.round(d.dst);}
+  if(d.lux!=null){liveVals.lux=d.lux; document.getElementById('lvL').textContent=Math.round(d.lux);}
+  renderRules(); // update live dots
+});
+
+loadRules();
+</script>
+</body>
+</html>
