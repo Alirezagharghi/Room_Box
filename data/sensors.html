@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoomBox — Sensors</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.sensor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.big-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:12px;position:relative;overflow:hidden;}
+.bc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.bc-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;}
+.bc-badge{font-size:10px;padding:3px 8px;border-radius:12px;font-weight:700;background:rgba(255,255,255,.07);color:var(--muted);}
+.bc-val{font-size:40px;font-weight:800;line-height:1;}
+.bc-unit{font-size:16px;font-weight:400;color:var(--muted);}
+.bc-lbl{font-size:10px;color:var(--muted);margin-top:3px;text-transform:uppercase;letter-spacing:.06em;}
+.bc-bar{height:4px;background:rgba(255,255,255,.07);border-radius:4px;margin-top:10px;overflow:hidden;}
+.bc-bar-fill{height:100%;border-radius:4px;transition:width .5s;}
+.cal-row{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);}
+.cal-row label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;flex-shrink:0;width:56px;}
+.cal-row input[type=range]{flex:1;}
+.cal-val{font-size:11px;color:var(--muted);width:36px;text-align:right;flex-shrink:0;}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="page-header">
+    <div class="page-title">Room<span class="grad-text">Box</span></div>
+    <div class="row gap8">
+      <span id="wsLed" style="font-size:11px;color:var(--danger)">●</span>
+      <span class="fs11 c-muted" id="lastUp"></span>
+      <button class="lang-btn" id="langBtn" onclick="toggleLang()">EN</button>
+    </div>
+  </div>
+
+  <div class="sensor-grid">
+    <div class="sc">
+      <div class="sc-icon" style="background:rgba(139,92,246,.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--p1)" stroke-width="2.5" stroke-linecap="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></div>
+      <div><span class="sc-val" style="color:var(--p1)" id="sT">—</span><span class="sc-unit"> °C</span></div>
+      <div class="sc-lbl" data-t="temp"></div>
+      <canvas class="sparkline" id="cT"></canvas>
+    </div>
+    <div class="sc">
+      <div class="sc-icon" style="background:rgba(6,182,212,.12)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="2.5" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
+      <div><span class="sc-val" style="color:#06B6D4" id="sH">—</span><span class="sc-unit"> %</span></div>
+      <div class="sc-lbl" data-t="hum"></div>
+      <canvas class="sparkline" id="cH"></canvas>
+    </div>
+  </div>
+
+  <div class="big-card">
+    <div class="bc-header">
+      <div class="bc-icon" style="background:rgba(245,158,11,.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></div>
+      <span class="bc-badge">LDR — A0</span>
+    </div>
+    <div><span class="bc-val" style="color:var(--warn)" id="sL">—</span><span class="bc-unit"> %</span></div>
+    <div class="bc-lbl" data-t="light"></div>
+    <div class="bc-bar"><div class="bc-bar-fill" id="lBar" style="width:0;background:var(--warn)"></div></div>
+    <canvas class="sparkline" id="cL"></canvas>
+    <div class="cal-row">
+      <label id="luxMaxLbl">Max %</label>
+      <input type="range" min="10" max="100" value="100" id="luxMax" oninput="luxMaxVal=parseInt(this.value);document.getElementById('luxMaxV').textContent=this.value+'%'">
+      <span class="cal-val" id="luxMaxV">100%</span>
+    </div>
+  </div>
+
+  <div class="big-card">
+    <div class="bc-header">
+      <div class="bc-icon" style="background:rgba(16,185,129,.15)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round"><path d="M22 12H2M18 8l4 4-4 4M6 8L2 12l4 4"/></svg></div>
+      <span class="bc-badge">HY-SRF05</span>
+    </div>
+    <div><span class="bc-val" style="color:var(--ok)" id="sD">—</span><span class="bc-unit"> cm</span></div>
+    <div class="bc-lbl" data-t="dist"></div>
+    <div class="bc-bar"><div class="bc-bar-fill" id="dBar" style="width:0;background:var(--ok)"></div></div>
+    <canvas class="sparkline" id="cD"></canvas>
+    <div class="cal-row">
+      <label id="distMaxLbl">Max cm</label>
+      <input type="range" min="50" max="400" value="400" step="10" id="distMax" oninput="distMaxVal=parseInt(this.value);document.getElementById('distMaxV').textContent=this.value+'cm'">
+      <span class="cal-val" id="distMaxV">400cm</span>
+    </div>
+  </div>
+
+  <div class="big-card">
+    <div class="bc-header">
+      <div class="bc-icon" style="background:rgba(139,92,246,.12)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--p1)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M6.34 17.66l-1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41M12 2v2M12 20v2"/></svg></div>
+      <span class="bc-badge">SG90</span>
+    </div>
+    <div><span class="bc-val grad-text" id="sSv">—</span><span class="bc-unit"> µs</span></div>
+    <div class="bc-lbl" data-t="servo"></div>
+    <div class="bc-bar"><div class="bc-bar-fill" id="sBar" style="width:0;background:var(--p1)"></div></div>
+  </div>
+</div>
+
+<nav class="bnav">
+  <a href="index.html"      class="ni"><span class="ic">⌂</span><span data-t="dashboard"></span></a>
+  <a href="control.html"    class="ni"><span class="ic">◈</span><span data-t="control"></span></a>
+  <a href="automation.html" class="ni"><span class="ic">⚡</span><span data-t="automation"></span></a>
+  <a href="sensors.html"    class="ni active"><span class="ic">◎</span><span data-t="sensors"></span></a>
+  <a href="settings.html"   class="ni"><span class="ic">✦</span><span data-t="settings"></span></a>
+</nav>
+<script src="app.js"></script>
+<script>
+const H={t:[],h:[],d:[],l:[]},MAX=60;
+let luxMaxVal=100, distMaxVal=400;
+wsOn(d=>{
+  if(d.t!=='s')return;
+  document.getElementById('lastUp').textContent=new Date().toLocaleTimeString();
+  if(d.tmp!=null){document.getElementById('sT').textContent=d.tmp.toFixed(1);H.t.push(d.tmp);if(H.t.length>MAX)H.t.shift();drawSparkline('cT',H.t,'#8B5CF6');}
+  if(d.hum!=null){document.getElementById('sH').textContent=Math.round(d.hum);H.h.push(d.hum);if(H.h.length>MAX)H.h.shift();drawSparkline('cH',H.h,'#06B6D4');}
+  if(d.dst!=null){
+    const v=Math.round(d.dst);document.getElementById('sD').textContent=v;
+    document.getElementById('dBar').style.width=Math.min(100,v/distMaxVal*100)+'%';
+    H.d.push(d.dst);if(H.d.length>MAX)H.d.shift();drawSparkline('cD',H.d,'#10B981');
+  }
+  if(d.lux!=null){
+    const v=Math.round(d.lux);document.getElementById('sL').textContent=v;
+    document.getElementById('lBar').style.width=Math.min(100,v/luxMaxVal*100)+'%';
+    H.l.push(d.lux);if(H.l.length>MAX)H.l.shift();drawSparkline('cL',H.l,'#F59E0B');
+  }
+  if(d.su!=null){
+    document.getElementById('sSv').textContent=d.su;
+    document.getElementById('sBar').style.width=Math.round((d.su-500)/2000*100)+'%';
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoomBox — Dashboard</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.sensor-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(min-width:560px){.sensor-row{grid-template-columns:repeat(4,1fr);}}
+.section-title{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="page-header">
+    <div class="row gap8">
+      <svg width="28" height="28" viewBox="0 0 72 72" fill="none">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8B5CF6"/><stop offset="50%" stop-color="#EC4899"/><stop offset="100%" stop-color="#F97316"/></linearGradient></defs>
+        <path d="M36 4C36 4 58 4 62 8C66 12 68 14 68 36C68 58 66 60 62 64C58 68 58 68 36 68C14 68 14 68 10 64C6 60 4 58 4 36C4 14 6 12 10 8C14 4 36 4 36 4Z" fill="url(#lg)"/>
+        <circle cx="36" cy="36" r="5" fill="rgba(255,255,255,.9)"/>
+        <line x1="26" y1="26" x2="36" y2="36" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+        <line x1="46" y1="26" x2="36" y2="36" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+        <line x1="26" y1="46" x2="36" y2="36" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+        <line x1="46" y1="46" x2="36" y2="36" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+      </svg>
+      <div>
+        <div class="page-title">Room<span class="grad-text">Box</span></div>
+        <div class="fs11 c-muted" id="hUp">—</div>
+      </div>
+    </div>
+    <div class="row gap8">
+      <span id="wsLed" style="font-size:11px;color:var(--danger)">●</span>
+      <button class="lang-btn" id="langBtn" onclick="toggleLang()">EN</button>
+      <button class="lang-btn" onclick="doLogout()" data-t="logout"></button>
+    </div>
+  </div>
+
+  <div class="card mb12">
+    <div class="card-label" id="qaLabel">Quick Actions</div>
+    <div class="qgrid">
+      <button class="qbtn" onclick="DEVS.forEach(d=>cmdRelay(d.id,true))">
+        <span class="qi">▶</span><span id="qOnTxt">All On</span>
+      </button>
+      <button class="qbtn" onclick="DEVS.forEach(d=>cmdRelay(d.id,false))">
+        <span class="qi">⏹</span><span id="qOffTxt">All Off</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="card mb14">
+    <div class="card-label" id="shLabel">System Health</div>
+    <div class="health-cards">
+      <div class="hc">
+        <div class="hc-icon" style="background:rgba(139,92,246,.15)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--p1)" stroke-width="2" stroke-linecap="round">
+            <rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 12h.01M10 12h.01M14 12h.01"/><path d="M8 6V4M16 6V4"/>
+          </svg>
+        </div>
+        <div class="hc-body">
+          <div class="hc-val grad-text" id="heapVal">—</div>
+          <div class="hc-lbl" data-t="heap"></div>
+          <div class="hc-bar"><div class="hc-bar-fill" id="heapBar" style="width:0"></div></div>
+        </div>
+      </div>
+      <div class="hc">
+        <div class="hc-icon" style="background:rgba(16,185,129,.12)">
+          <div class="wifi-bars" id="wifiBars">
+            <div class="wb" style="height:5px" id="wb1"></div>
+            <div class="wb" style="height:9px" id="wb2"></div>
+            <div class="wb" style="height:13px" id="wb3"></div>
+            <div class="wb" style="height:18px" id="wb4"></div>
+          </div>
+        </div>
+        <div class="hc-body">
+          <div class="hc-val" id="wifiVal" style="color:var(--ok)">—</div>
+          <div class="hc-lbl" id="rssiVal">WiFi</div>
+        </div>
+      </div>
+      <div class="hc">
+        <div class="hc-icon" style="background:rgba(249,115,22,.12)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--p4)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="hc-body">
+          <div class="hc-val" id="uptimeVal" style="color:var(--p4)">—</div>
+          <div class="hc-lbl" data-t="uptime"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title" id="devLabel">Relays</div>
+  <div class="relay-grid" id="relayGrid"></div>
+
+  <div class="section-title" id="sensLabel">Sensors</div>
+  <div class="sensor-row">
+    <div class="sc">
+      <div class="sc-icon" style="background:rgba(139,92,246,.15)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--p1)" stroke-width="2.5" stroke-linecap="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></div>
+      <div><span class="sc-val" style="color:var(--p1)" id="sT">—</span><span class="sc-unit"> °C</span></div>
+      <div class="sc-lbl" data-t="temp"></div>
+    </div>
+    <div class="sc">
+      <div class="sc-icon" style="background:rgba(6,182,212,.12)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="2.5" stroke-linecap="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div>
+      <div><span class="sc-val" style="color:#06B6D4" id="sH">—</span><span class="sc-unit"> %</span></div>
+      <div class="sc-lbl" data-t="hum"></div>
+    </div>
+    <div class="sc">
+      <div class="sc-icon" style="background:rgba(16,185,129,.12)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.5" stroke-linecap="round"><path d="M22 12H2M18 8l4 4-4 4M6 8L2 12l4 4"/></svg></div>
+      <div><span class="sc-val" style="color:var(--ok)" id="sD">—</span><span class="sc-unit"> cm</span></div>
+      <div class="sc-lbl" data-t="dist"></div>
+    </div>
+    <div class="sc">
+      <div class="sc-icon" style="background:rgba(245,158,11,.12)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></div>
+      <div><span class="sc-val" style="color:var(--warn)" id="sL">—</span><span class="sc-unit"> %</span></div>
+      <div class="sc-lbl" data-t="light"></div>
+    </div>
+  </div>
+
+</div>
+
+<nav class="bnav">
+  <a href="index.html"      class="ni active"><span class="ic">⌂</span><span data-t="dashboard"></span></a>
+  <a href="control.html"    class="ni"><span class="ic">◈</span><span data-t="control"></span></a>
+  <a href="automation.html" class="ni"><span class="ic">⚡</span><span data-t="automation"></span></a>
+  <a href="sensors.html"    class="ni"><span class="ic">◎</span><span data-t="sensors"></span></a>
+  <a href="settings.html"   class="ni"><span class="ic">✦</span><span data-t="settings"></span></a>
+</nav>
+
+<script src="app.js"></script>
+<script>
+const DEVS=[
+  {id:'r1',en:'Relay 1',fa:'رله ۱',c:'var(--p1)'},
+  {id:'r2',en:'Relay 2',fa:'رله ۲',c:'var(--p3)'},
+  {id:'r3',en:'Relay 3',fa:'رله ۳',c:'var(--c3)'},
+  {id:'r4',en:'Relay 4',fa:'رله ۴',c:'var(--c4)'},
+];
+const timerSec=[0,0,0,0],timerMax=[0,0,0,0];
+let timerTick=null;
+function dn(d){return currentLang==='fa'?d.fa:d.en;}
+
+function renderRelays(){
+  document.getElementById('relayGrid').innerHTML=DEVS.map((d,i)=>`
+    <div class="rc" id="rc_${d.id}" style="--rc-grad:linear-gradient(135deg,${d.c},${d.c}88)">
+      <div class="rc-top">
+        <div class="rc-left">
+          <div class="rc-num">${d.en}</div>
+          <div class="rc-name" id="rn_${d.id}">${dn(d)}</div>
+          <div class="rc-st" id="rs_${d.id}">${t('off')}</div>
+        </div>
+        <label class="switch" style="flex-shrink:0">
+          <input type="checkbox" id="sw_${d.id}" onchange="cmdRelay('${d.id}',this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="tblock">
+        <div class="t-top"><div class="t-cd inactive" id="tc_${i}">--:--</div></div>
+        <div class="t-bar"><div class="t-bar-fill" id="tp_${i}" style="width:0"></div></div>
+        <div class="t-presets">
+          <button class="tpre" onclick="doSetTimer('${d.id}',${i},60)">1m</button>
+          <button class="tpre" onclick="doSetTimer('${d.id}',${i},300)">5m</button>
+          <button class="tpre" onclick="doSetTimer('${d.id}',${i},1800)">30m</button>
+        </div>
+        <div class="t-adjs">
+          <button class="tadj neg" onclick="cmdTimerAdj('${d.id}',-60)">−1m</button>
+          <button class="tadj neg" onclick="cmdTimerAdj('${d.id}',-30)">−30s</button>
+          <button class="tadj pos" onclick="cmdTimerAdj('${d.id}',30)">+30s</button>
+          <button class="tadj pos" onclick="cmdTimerAdj('${d.id}',60)">+1m</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function doSetTimer(id,i,s){timerMax[i]=s;cmdTimer(id,s);}
+function updRelay(id,on){
+  const sw=document.getElementById('sw_'+id),st=document.getElementById('rs_'+id),c=document.getElementById('rc_'+id);
+  if(sw) sw.checked=on;
+  if(st){st.textContent=t(on?'on':'off');st.className='rc-st'+(on?' on':'');}
+  if(c) c.classList.toggle('on',on);
+}
+function updTimer(i,s){
+  const cd=document.getElementById('tc_'+i),pr=document.getElementById('tp_'+i);
+  if(cd){cd.textContent=s>0?fmtTimer(s):'--:--';cd.className='t-cd'+(s>0?' active':' inactive');}
+  if(pr) pr.style.width=s>0?Math.min(100,(s/(timerMax[i]||s))*100)+'%':'0';
+}
+function startTick(){clearInterval(timerTick);timerTick=setInterval(()=>timerSec.forEach((s,i)=>{if(s>0){timerSec[i]--;updTimer(i,timerSec[i]);}}),1000);}
+
+function updWifi(rssi){
+  const q=wifiQuality(rssi),bars=q.bars;
+  for(let i=1;i<=4;i++){const el=document.getElementById('wb'+i);if(el)el.classList.toggle('lit',i<=bars);}
+  const wv=document.getElementById('wifiVal');if(wv){wv.textContent=q.label;wv.style.color=q.color;}
+  const rv=document.getElementById('rssiVal');if(rv)rv.textContent=rssi+' dBm';
+}
+
+async function loadNames(){
+  try{
+    const r=await fetch('/api/devices',{credentials:'same-origin'});
+    if(!r.ok)return;const d=await r.json();
+    if(!d.devices)return;
+    d.devices.forEach(dev=>{
+      const el=document.getElementById('rn_'+dev.id);
+      if(el)el.textContent=currentLang==='fa'?(dev.nameFA||dev.name):dev.name;
+      const f=DEVS.find(x=>x.id===dev.id);
+      if(f){f.en=dev.name;f.fa=dev.nameFA||dev.name;}
+    });
+  }catch(_){}
+}
+
+function onLangChange(){
+  renderRelays();loadNames();
+  document.getElementById('qaLabel').textContent=currentLang==='fa'?'دسترسی سریع':'Quick Actions';
+  document.getElementById('shLabel').textContent=currentLang==='fa'?'سلامت سیستم':'System Health';
+  document.getElementById('devLabel').textContent=currentLang==='fa'?'رله‌ها':'Relays';
+  document.getElementById('sensLabel').textContent=currentLang==='fa'?'سنسورها':'Sensors';
+  const fa=currentLang==='fa';
+  const on=document.getElementById('qOnTxt');if(on)on.textContent=fa?'روشن کردن همه':'All On';
+  const off=document.getElementById('qOffTxt');if(off)off.textContent=fa?'خاموش کردن همه':'All Off';
+  applyLang();
+}
+
+wsOn(d=>{
+  if(d.t!=='s')return;
+  if(d.r) Object.keys(d.r).forEach(id=>updRelay(id,d.r[id]));
+  if(d.tr) d.tr.forEach((s,i)=>{timerSec[i]=s;if(s>0&&!timerMax[i])timerMax[i]=s;updTimer(i,s);});
+  if(d.tmp!=null)document.getElementById('sT').textContent=d.tmp.toFixed(1);
+  if(d.hum!=null)document.getElementById('sH').textContent=Math.round(d.hum);
+  if(d.dst!=null)document.getElementById('sD').textContent=Math.round(d.dst);
+  if(d.lux!=null)document.getElementById('sL').textContent=Math.round(d.lux);
+  if(d.fh!=null){
+    const kb=Math.round(d.fh/1024),pct=Math.round(d.fh/81920*100);
+    document.getElementById('heapVal').textContent=kb+' KB';
+    document.getElementById('heapBar').style.width=pct+'%';
+    document.getElementById('heapBar').style.background=pct>40?'var(--ok)':pct>20?'var(--warn)':'var(--danger)';
+  }
+  if(d.rssi!=null)updWifi(d.rssi);
+  if(d.up!=null){document.getElementById('uptimeVal').textContent=fmtUptime(d.up);document.getElementById('hUp').textContent=fmtUptime(d.up);}
+});
+
+renderRelays();loadNames();startTick();
+</script>
+</body>
+</html>

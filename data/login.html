@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoomBox</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body{display:flex;align-items:center;justify-content:center;min-height:100vh;}
+.wrap{width:100%;max-width:360px;padding:0 20px;}
+.logo-wrap{text-align:center;margin-bottom:36px;}
+.logo-svg{width:72px;height:72px;margin:0 auto 16px;display:block;}
+h1{font-size:26px;font-weight:800;letter-spacing:-.5px;}
+.sub{font-size:13px;color:var(--muted);margin-top:4px;}
+.lcard{background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:28px 24px;}
+.lcard label{display:block;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;}
+.lcard input[type=password]{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-size:15px;color:var(--text);outline:none;font-family:inherit;transition:border .18s,box-shadow .18s;}
+.lcard input[type=password]:focus{border-color:var(--p1);box-shadow:0 0 0 3px rgba(139,92,246,.15);}
+.rem{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--muted);cursor:pointer;}
+.rem input{accent-color:var(--p1);width:15px;height:15px;}
+.btn-login{width:100%;margin-top:22px;padding:13px;border-radius:12px;background:linear-gradient(135deg,var(--p1),var(--p3),var(--p4));border:none;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;transition:opacity .18s,transform .18s;box-shadow:0 4px 20px rgba(139,92,246,.4);}
+.btn-login:hover{opacity:.9;transform:translateY(-1px);}
+.btn-login:disabled{opacity:.55;cursor:default;transform:none;}
+.lerr{margin-top:11px;font-size:13px;color:var(--danger);text-align:center;min-height:18px;}
+.lang-row{text-align:right;margin-bottom:12px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="lang-row"><button class="lang-btn" id="langBtn" onclick="toggleLang()">EN</button></div>
+  <div class="logo-wrap">
+    <svg class="logo-svg" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#8B5CF6"/><stop offset="50%" stop-color="#EC4899"/><stop offset="100%" stop-color="#F97316"/>
+        </linearGradient>
+        <filter id="glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <path d="M36 4C36 4 58 4 62 8C66 12 68 14 68 36C68 58 66 60 62 64C58 68 58 68 36 68C14 68 14 68 10 64C6 60 4 58 4 36C4 14 6 12 10 8C14 4 36 4 36 4Z" fill="url(#lg)" filter="url(#glow)"/>
+      <circle cx="26" cy="26" r="3" fill="rgba(255,255,255,.7)"/><circle cx="46" cy="26" r="3" fill="rgba(255,255,255,.7)"/>
+      <circle cx="26" cy="46" r="3" fill="rgba(255,255,255,.7)"/><circle cx="46" cy="46" r="3" fill="rgba(255,255,255,.7)"/>
+      <circle cx="36" cy="36" r="5" fill="rgba(255,255,255,.9)"/>
+      <line x1="26" y1="26" x2="36" y2="36" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+      <line x1="46" y1="26" x2="36" y2="36" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+      <line x1="26" y1="46" x2="36" y2="36" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+      <line x1="46" y1="46" x2="36" y2="36" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>
+    </svg>
+    <h1>Room<span class="grad-text">Box</span></h1>
+    <div class="sub">Self-Hosted IoT Control</div>
+  </div>
+  <div class="lcard">
+    <label id="passLabel">Password</label>
+    <input type="password" id="pass" autofocus>
+    <label class="rem"><input type="checkbox" id="rem"> <span id="remLbl">Remember me</span></label>
+    <button class="btn-login" id="loginBtn" onclick="doLogin()"><span id="loginTxt">Sign In</span></button>
+    <div class="lerr" id="errMsg"></div>
+  </div>
+</div>
+<script>
+const T={fa:{pass:'رمز عبور',rem:'مرا به خاطر بسپار',enter:'ورود',logging:'در حال ورود...',errWrong:'رمز اشتباه است',errConn:'خطا در اتصال',lang:'EN'},
+         en:{pass:'Password',rem:'Remember me',enter:'Sign In',logging:'Signing in…',errWrong:'Wrong password',errConn:'Connection error',lang:'فا'}};
+let lang=localStorage.getItem('rb_lang')||'fa';
+function applyLang(){
+  document.body.setAttribute('lang',lang);
+  document.documentElement.dir=lang==='fa'?'rtl':'ltr';
+  document.getElementById('passLabel').textContent=T[lang].pass;
+  document.getElementById('remLbl').textContent=T[lang].rem;
+  document.getElementById('loginTxt').textContent=T[lang].enter;
+  document.getElementById('langBtn').textContent=T[lang].lang;
+  document.getElementById('pass').placeholder=T[lang].pass;
+}
+function toggleLang(){lang=lang==='fa'?'en':'fa';localStorage.setItem('rb_lang',lang);applyLang();}
+applyLang();
+fetch('/api/auth-check',{credentials:'same-origin'}).then(r=>{if(r.ok)location.replace('/index.html');}).catch(()=>{});
+async function doLogin(){
+  const pass=document.getElementById('pass').value.trim();
+  const rem=document.getElementById('rem').checked;
+  const btn=document.getElementById('loginBtn');
+  const err=document.getElementById('errMsg');
+  if(!pass) return;
+  btn.disabled=true;
+  document.getElementById('loginTxt').textContent=T[lang].logging;
+  err.textContent='';
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({password:pass,remember:rem})});
+    if(r.ok){location.replace('/index.html');}
+    else{err.textContent=T[lang].errWrong;btn.disabled=false;document.getElementById('loginTxt').textContent=T[lang].enter;}
+  }catch(e){err.textContent=T[lang].errConn;btn.disabled=false;document.getElementById('loginTxt').textContent=T[lang].enter;}
+}
+document.getElementById('pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+</script>
+</body>
+</html>
